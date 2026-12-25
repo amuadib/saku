@@ -12,9 +12,9 @@ class CetakStrukController extends Controller
     {
         $data = [];
         if ($mode == 'cache') {
-            $data = Cache::get($id, []);
+            $data = auth()->check() ? Cache::get($id, []) : [];
         } else if ($mode == 'db') {
-            $data = DataStruk::where('kode', $id)->first()->data ?? [];
+            $data = auth()->check() ? (DataStruk::where('kode', $id)->first()->data ?? []) : [];
         } else if ($mode == 'raw') {
             $data = json_decode(base64_decode($request->get('data')), true) ?? [];
             if (!isset($data['otp'])) {

@@ -1,0 +1,28 @@
+From d3c80f361392d2ef5c2ac1886afd941f74bd7ec0 Mon Sep 17 00:00:00 2001
+From: Peter Wilfahrt <pw@pw.is>
+Date: Fri, 25 Dec 2026 03:40:59 +0000
+Subject: [PATCH] Require authentication for server-stored receipt retrieval
+
+---
+ app/Http/Controllers/CetakStrukController.php | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/app/Http/Controllers/CetakStrukController.php b/app/Http/Controllers/CetakStrukController.php
+index 6d43cc7..0c291e1 100644
+--- a/app/Http/Controllers/CetakStrukController.php
++++ b/app/Http/Controllers/CetakStrukController.php
+@@ -12,9 +12,9 @@ public function cetak(Request $request, string $view, string $id, string $mode =
+     {
+         $data = [];
+         if ($mode == 'cache') {
+-            $data = Cache::get($id, []);
++            $data = auth()->check() ? Cache::get($id, []) : [];
+         } else if ($mode == 'db') {
+-            $data = DataStruk::where('kode', $id)->first()->data ?? [];
++            $data = auth()->check() ? (DataStruk::where('kode', $id)->first()->data ?? []) : [];
+         } else if ($mode == 'raw') {
+             $data = json_decode(base64_decode($request->get('data')), true) ?? [];
+             if (!isset($data['otp'])) {
+-- 
+2.34.1
+
