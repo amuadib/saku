@@ -61,9 +61,21 @@ class Belanja extends Page implements
     public $id = null;
     public $views = ['tun' => 'struk', 'tab' => 'struk', 'tag' => 'invoice'];
 
+    public static function canAccess(array $parameters = []): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->isAdmin() || $user->isTataUsaha());
+    }
+
     public function mount(int | string $record): void
     {
         $this->record = $this->resolveRecord($record);
+        $user = auth()->user();
+        abort_unless(
+            $user && ($user->isAdmin() || ($user->isTataUsaha() && (int) $this->record->lembaga_id === (int) $user->authable?->lembaga_id)),
+            403
+        );
     }
     public function prosesPembayaran()
     {

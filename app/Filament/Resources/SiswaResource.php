@@ -672,9 +672,10 @@ class SiswaResource extends Resource
                                                 redirect()->to(url('/cetak/tagihan/' . $siswa->id . '/raw?data=' . $raw_data));
                                             } else {
                                                 //CACHE
-                                                \Illuminate\Support\Facades\Cache::forget($siswa->id);
+                                                $cacheKey = \App\Http\Controllers\CetakStrukController::CACHE_PREFIX . $siswa->id;
+                                                \Illuminate\Support\Facades\Cache::forget($cacheKey);
                                                 \Illuminate\Support\Facades\Cache::put(
-                                                    $siswa->id,
+                                                    $cacheKey,
                                                     \App\Services\StrukService::simpanStruk(
                                                         [
                                                             'lembaga_id' => $siswa->lembaga_id,

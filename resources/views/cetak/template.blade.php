@@ -1,11 +1,13 @@
 @if (count($data))
     @php
-        $lembaga = config('custom.lembaga')[$data['lembaga_id']];
-        $kontak = config('custom.kontak_lembaga')[$data['lembaga_id']];
+        $lembaga = config('custom.lembaga')[$data['lembaga_id']] ?? '';
+        $kontak = config('custom.kontak_lembaga')[$data['lembaga_id']] ?? ['alamat' => ''];
 
-        function format_angka(int $num)
-        {
-            return number_format(num: $num, thousands_separator: '.');
+        if (!function_exists('format_angka')) {
+            function format_angka(int $num)
+            {
+                return number_format(num: $num, thousands_separator: '.');
+            }
         }
     @endphp
     <!DOCTYPE html>

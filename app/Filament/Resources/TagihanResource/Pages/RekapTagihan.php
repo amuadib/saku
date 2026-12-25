@@ -29,8 +29,18 @@ implements HasTable
     // {
     //     return 'id'; // ini siswa.id dari select
     // }
+    public static function canAccess(array $parameters = []): bool
+    {
+        return auth()->user()?->isPetugas() ?? false;
+    }
+
     protected function getSelectedLembagaId(): ?int
     {
+        $user = auth()->user();
+        if ($user && !$user->isAdmin()) {
+            return (int) $user->authable?->lembaga_id;
+        }
+
         $state = $this->getTableFilterState('lembaga_id');
 
         return filled($state['value'] ?? null)
@@ -67,7 +77,13 @@ implements HasTable
         ];
 
         foreach ($kasList as $kasId => $nama) {
-            $alias = str()->slug($nama, '_');
+            if (!\Illuminate\Support\Str::isUuid((string) $kasId)) {
+                continue;
+            }
+            $alias = preg_replace('/[^a-zA-Z0-9_]/', '', str()->slug($nama, '_'));
+            if ($alias === '') {
+                continue;
+            }
 
             $selects[] = DB::raw("
                 SUM(
@@ -76,7 +92,7 @@ implements HasTable
                         THEN tagihan.jumlah
                         ELSE 0
                     END
-                ) AS {$alias}
+                ) AS `{$alias}`
             ");
         }
 
@@ -95,6 +111,7 @@ implements HasTable
             ->join('siswa', 'siswa.id', '=', 'tagihan.siswa_id')
             ->join('kas', 'kas.id', '=', 'tagihan.kas_id')
             ->select($selects)
+            ->where('siswa.lembaga_id', $this->getSelectedLembagaId())
             ->where(function ($q) {
                 $q->whereNull('tagihan.bayar')
                     ->orWhere('tagihan.bayar', 0);
@@ -142,6 +159,11 @@ implements HasTable
                     ->modal(false)
                     ->action(function ($record) {
                         $siswa = \App\Models\Siswa::find($record->id);
+                        $user = auth()->user();
+                        abort_unless(
+                            $siswa && $user && ($user->isAdmin() || (int) $siswa->lembaga_id === (int) $user->authable?->lembaga_id),
+                            403
+                        );
                         $rincian = '';
                         $total = 0;
                         $no = 1;

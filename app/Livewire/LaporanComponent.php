@@ -16,6 +16,7 @@ class LaporanComponent extends Component
 
     public function mount()
     {
+        abort_unless(auth()->user()?->isPetugas(), 403);
         $this->kas_list = Kas::when(
             !auth()->user()->isAdmin(),
             function ($w) {

@@ -125,7 +125,7 @@ class PembelianResource extends Resource
             ->striped()
             ->modifyQueryUsing(function (Builder $query) {
                 if (!auth()->user()->isAdmin()) {
-                    return $query->whereRaw('substr(kode,4,1) =' . auth()->user()->authable->lembaga_id);
+                    return $query->whereRaw('substr(kode,3,1) = ?', [(int) auth()->user()->authable?->lembaga_id]);
                 }
             })
             ->defaultSort('created_at', 'desc')

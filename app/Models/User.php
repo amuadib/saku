@@ -86,7 +86,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->username != '';
+        return $this->username != '' && $this->isPetugas();
     }
 
     public function authable()

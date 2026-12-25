@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Siswa;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request;
@@ -21,7 +22,13 @@ class CekTabunganComponent extends Component
     // 🪤 Honeypot fields
     public $website = '';     // hidden text
     public $lampiran = null;  // fake upload
+    #[Locked]
     public $startedAt;
+
+    public function mount()
+    {
+        $this->startedAt = now()->timestamp;
+    }
 
     public function render()
     {
@@ -32,7 +39,7 @@ class CekTabunganComponent extends Component
         // =============================
         // RATE LIMITER (ANTI BOT)
         // =============================
-        $key = 'tagihan:' . Request::ip();
+        $key = 'tabungan:' . Request::ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             abort(429, 'Terlalu banyak percobaan, silakan coba lagi nanti.');
@@ -74,7 +81,7 @@ class CekTabunganComponent extends Component
             $this->cek = true;
             if ($siswa->telepon != '') {
                 if (!$siswa->tabungan->count()) {
-                    $this->pesan = 'Data tabungan siswa <span class="font-bold">' . $siswa->nama . '</span> Kelas ' . $siswa->kelas->nama . ' tidak ditemukan. Harap hubungi bagian Keuangan ' . config('custom.lembaga.' . $siswa->lembaga_id) . ' jika terdapat kesalahan.';
+                    $this->pesan = 'Data tabungan siswa ' . $siswa->nama . ' Kelas ' . $siswa->kelas->nama . ' tidak ditemukan. Harap hubungi bagian Keuangan ' . config('custom.lembaga.' . $siswa->lembaga_id) . ' jika terdapat kesalahan.';
                 } else {
                     $nomor = $siswa->telepon;
                     $rincian = '';
@@ -105,13 +112,13 @@ class CekTabunganComponent extends Component
                         );
                         if ($response['status'] == 'success') {
                             $this->success = true;
-                            $this->pesan = 'Rincian Tabungan siswa <span class="font-bold">' . $siswa->nama . '</span> Kelas ' . $siswa->kelas->nama . ' telah dikirimkan ke ' . substr($nomor, 0, 4) . '*****' . substr($nomor, -3);
+                            $this->pesan = 'Rincian Tabungan siswa ' . $siswa->nama . ' Kelas ' . $siswa->kelas->nama . ' telah dikirimkan ke ' . substr($nomor, 0, 4) . '*****' . substr($nomor, -3);
                         } else {
                             $this->success = false;
                             $this->pesan = $response['message'];
                         }
                     } else {
-                        $this->pesan = 'Saldo Tabungan siswa <span class="font-bold">' . $siswa->nama . '</span> Kelas ' . $siswa->kelas->nama . ' saat ini adalah <span class="font-bold">Rp. 0</span>. Terima kasih';
+                        $this->pesan = 'Saldo Tabungan siswa ' . $siswa->nama . ' Kelas ' . $siswa->kelas->nama . ' saat ini adalah Rp. 0. Terima kasih';
                     }
                 }
             } else {

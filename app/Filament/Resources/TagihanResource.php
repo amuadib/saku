@@ -374,11 +374,10 @@ class TagihanResource extends Resource
                                     function (Tagihan $record) {
                                         $struk = DataStruk::where('kode', $record->transaksi->kode);
                                         if ($struk->exists()) {
-                                            $raw_data = base64_encode(json_encode($struk->first()->data));
-                                            redirect()->to(url('/cetak/struk-pembayaran-tagihan/' . $record->transaksi->kode . '/raw?data=' . $raw_data));
+                                            redirect()->to(url('/cetak/struk-pembayaran-tagihan/' . $record->transaksi->kode . '/db'));
                                         } else {
                                             Cache::put(
-                                                $record->id,
+                                                \App\Http\Controllers\CetakStrukController::CACHE_PREFIX . $record->id,
                                                 [
                                                     'lembaga_id' => $record->siswa->lembaga_id,
                                                     'transaksi_id' => $record->kode,

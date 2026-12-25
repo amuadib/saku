@@ -41,7 +41,11 @@ class TabunganPolicy
      */
     public function update(User $user, Tabungan $tabungan): bool
     {
-        return $user->isTataUsaha();
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isTataUsaha() && (int) $tabungan->siswa?->lembaga_id === (int) $user->authable?->lembaga_id;
     }
 
     /**
@@ -49,7 +53,11 @@ class TabunganPolicy
      */
     public function delete(User $user, Tabungan $tabungan): bool
     {
-        return $user->isTataUsaha();
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isTataUsaha() && (int) $tabungan->siswa?->lembaga_id === (int) $user->authable?->lembaga_id;
     }
 
     /**

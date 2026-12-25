@@ -117,7 +117,7 @@ class WhatsappService
         $nomor = env('APP_ENV') == 'local' ? config('whatsapp.WHATSAPP_TEST_NUMBER') : $nomor;
         $client = new \GuzzleHttp\Client([
             'base_uri' => config('whatsapp.WA_API_URL'),
-            'verify' => false,
+            'verify' => !app()->environment('local'),
             'headers' => [
                 'Content-Type' => 'application/json',
             ],

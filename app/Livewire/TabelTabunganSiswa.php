@@ -26,6 +26,11 @@ class TabelTabunganSiswa extends Component implements HasTable, HasForms
 
     public function mount($tabungan, $siswa): void
     {
+        $user = auth()->user();
+        abort_unless(
+            $user && $user->isPetugas() && ($user->isAdmin() || (int) $siswa->lembaga_id === (int) $user->authable?->lembaga_id),
+            403
+        );
         $this->siswa = $siswa;
         if ($tabungan) {
             foreach ($tabungan as $d) {
@@ -53,15 +58,31 @@ class TabelTabunganSiswa extends Component implements HasTable, HasForms
                     ->button()
                     ->size('xs')
                     ->color('success')
+                    ->visible(fn (): bool => auth()->user()?->isTataUsaha() ?? false)
                     ->form([
                         TextInput::make('jumlah')
                             ->prefix('Rp')
                             ->required()
+                            ->numeric()
+                            ->minValue(1)
                             ->currencyMask('.', ',', 0),
                         Textarea::make('keterangan')
                     ])
                     ->action(function (Tabungan $record, array $data) {
-                        if ($record->increment('saldo', $data['jumlah'])) {
+                        $user = auth()->user();
+                        abort_unless(
+                            $user && ($user->isAdmin() || ($user->isTataUsaha() && (int) $record->siswa->lembaga_id === (int) $user->authable?->lembaga_id)),
+                            403
+                        );
+                        $jumlah = intval($data['jumlah']);
+                        if ($jumlah <= 0) {
+                            Notification::make()
+                                ->title('Nominal setoran tidak valid')
+                                ->danger()
+                                ->send();
+                            return;
+                        }
+                        if ($record->increment('saldo', $jumlah)) {
                             Notification::make()
                                 ->title('Setoran berhasil')
                                 ->icon('heroicon-o-check-circle')
@@ -70,13 +91,13 @@ class TabelTabunganSiswa extends Component implements HasTable, HasForms
                         }
 
                         //Proses transaksi
-                        $keterangan = 'Setoran ' . $record->kas->nama . ' ' . $record->siswa->nama . '. ' . $data['keterangan'];
+                        $keterangan = 'Setoran ' . $record->kas->nama . ' ' . $record->siswa->nama . '. ' . ($data['keterangan'] ?? '');
                         $transaksi_id = \App\Traits\TransaksiTrait::prosesTransaksi(
                             kas_id: $record->kas->id,
                             mutasi: 'm',
                             jenis: 'TB',
                             transable_id: $record->id,
-                            jumlah: $data['jumlah'],
+                            jumlah: $jumlah,
                             keterangan: $keterangan
                         );
 
@@ -86,7 +107,7 @@ class TabelTabunganSiswa extends Component implements HasTable, HasForms
                                 'transaksi_id' => $transaksi_id,
                                 'siswa' => $record->siswa->nama,
                                 'keterangan' => $keterangan,
-                                'jumlah' => $data['jumlah'],
+                                'jumlah' => $jumlah,
                             ]
                         );
                         redirect()->to(url('/cetak/struk-setoran-tabungan/' . $transaksi_id . '/raw?data=' . $raw_data));
@@ -95,22 +116,38 @@ class TabelTabunganSiswa extends Component implements HasTable, HasForms
                     ->button()
                     ->size('xs')
                     ->color('warning')
+                    ->visible(fn (): bool => auth()->user()?->isTataUsaha() ?? false)
                     ->form([
                         TextInput::make('jumlah')
                             ->prefix('Rp')
                             ->required()
+                            ->numeric()
+                            ->minValue(1)
                             ->currencyMask('.', ',', 0),
                         Textarea::make('keterangan')
                     ])
                     ->action(function (Tabungan $record, array $data) {
-                        if ($record->saldo < $data['jumlah']) {
+                        $user = auth()->user();
+                        abort_unless(
+                            $user && ($user->isAdmin() || ($user->isTataUsaha() && (int) $record->siswa->lembaga_id === (int) $user->authable?->lembaga_id)),
+                            403
+                        );
+                        $jumlah = intval($data['jumlah']);
+                        if ($jumlah <= 0) {
+                            Notification::make()
+                                ->title('Nominal penarikan tidak valid')
+                                ->danger()
+                                ->send();
+                            return;
+                        }
+                        if ($record->saldo < $jumlah) {
                             Notification::make()
                                 ->title('Penarikan melebihi jumlah saldo')
                                 ->icon('heroicon-o-x-circle')
                                 ->iconColor('danger')
                                 ->send();
                         } else {
-                            if ($record->decrement('saldo', $data['jumlah'])) {
+                            if ($record->decrement('saldo', $jumlah)) {
                                 Notification::make()
                                     ->title('Penarikan berhasil')
                                     ->icon('heroicon-o-check-circle')
@@ -119,13 +156,13 @@ class TabelTabunganSiswa extends Component implements HasTable, HasForms
                             }
 
                             //Proses transaksi
-                            $keterangan = 'Penarikan ' . $record->kas->nama . ' ' . $record->siswa->nama . '. ' . $data['keterangan'];
+                            $keterangan = 'Penarikan ' . $record->kas->nama . ' ' . $record->siswa->nama . '. ' . ($data['keterangan'] ?? '');
                             $transaksi_id = \App\Traits\TransaksiTrait::prosesTransaksi(
                                 kas_id: $record->kas->id,
                                 mutasi: 'k',
                                 jenis: 'TB',
                                 transable_id: $record->id,
-                                jumlah: $data['jumlah'],
+                                jumlah: $jumlah,
                                 keterangan: $keterangan
                             );
                             $raw_data = \App\Services\StrukService::simpanStruk(
@@ -134,7 +171,7 @@ class TabelTabunganSiswa extends Component implements HasTable, HasForms
                                     'transaksi_id' => $transaksi_id,
                                     'siswa' => $record->siswa->nama,
                                     'keterangan' => $keterangan,
-                                    'jumlah' => $data['jumlah'],
+                                    'jumlah' => $jumlah,
                                 ]
                             );
                             redirect()->to(url('/cetak/struk-penarikan-tabungan/' . $transaksi_id . '/raw?data=' . $raw_data));

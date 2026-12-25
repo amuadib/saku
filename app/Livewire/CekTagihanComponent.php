@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Siswa;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request;
@@ -22,7 +23,13 @@ class CekTagihanComponent extends Component
     // 🪤 Honeypot fields
     public $website = '';     // hidden text
     public $lampiran = null;  // fake upload
+    #[Locked]
     public $startedAt;
+
+    public function mount()
+    {
+        $this->startedAt = now()->timestamp;
+    }
 
     public function render()
     {
@@ -76,7 +83,7 @@ class CekTagihanComponent extends Component
             $this->cek = true;
             if ($siswa->telepon != '') {
                 if (!$siswa->tagihan->count()) {
-                    $this->pesan = 'Data tagihan siswa <span class="font-bold">' . $siswa->nama . '</span> Kelas ' . $siswa->kelas->nama . ' tidak ditemukan. Harap hubungi bagian Keuangan ' . config('custom.lembaga.' . $siswa->lembaga_id) . ' jika terdapat kesalahan.';
+                    $this->pesan = 'Data tagihan siswa ' . $siswa->nama . ' Kelas ' . $siswa->kelas->nama . ' tidak ditemukan. Harap hubungi bagian Keuangan ' . config('custom.lembaga.' . $siswa->lembaga_id) . ' jika terdapat kesalahan.';
                     $this->punya_tagihan = false;
                 } else {
                     $nomor = $siswa->telepon;
@@ -109,13 +116,13 @@ class CekTagihanComponent extends Component
                         );
                         if ($response['status'] == 'success') {
                             $this->success = true;
-                            $this->pesan = 'Tagihan siswa <span class="font-bold">' . $siswa->nama . '</span> Kelas ' . $siswa->kelas->nama . ' telah dikirimkan ke ' . substr($nomor, 0, 4) . '*****' . substr($nomor, -3);
+                            $this->pesan = 'Tagihan siswa ' . $siswa->nama . ' Kelas ' . $siswa->kelas->nama . ' telah dikirimkan ke ' . substr($nomor, 0, 4) . '*****' . substr($nomor, -3);
                         } else {
                             $this->success = false;
                             $this->pesan = $response['message'];
                         }
                     } else {
-                        $this->pesan = 'Semua tagihan siswa <span class="font-bold">' . $siswa->nama . '</span> Kelas ' . $siswa->kelas->nama . ' sudah LUNAS. Terima kasih';
+                        $this->pesan = 'Semua tagihan siswa ' . $siswa->nama . ' Kelas ' . $siswa->kelas->nama . ' sudah LUNAS. Terima kasih';
                         $this->punya_tagihan = false;
                     }
                 }

@@ -19,7 +19,8 @@ class StrukService
             'data' => json_encode($tmp)
         ]);
         $tmp = array_merge($tmp, [
-            'otp' => \App\Services\OtpService::generateOTP()
+            'otp' => \App\Services\OtpService::generateOTP(),
+            'sig' => \App\Services\OtpService::signPayload($tmp),
         ]);
         if ($encoded) {
             return base64_encode(json_encode($tmp));

@@ -4,8 +4,9 @@ namespace App\Livewire;
 
 use App\Models\Pengaduan;
 use App\Models\Siswa;
-use Livewire\Component;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
+use Livewire\Component;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request;
@@ -24,6 +25,7 @@ class PengaduanComponent extends Component
     // 🪤 Honeypot fields
     public $website = '';     // hidden text
     public $lampiran = null;  // fake upload
+    #[Locked]
     public $startedAt;
 
     public $terkirim = false;

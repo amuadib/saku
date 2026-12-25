@@ -182,4 +182,14 @@ _Pesan ini dikirim otomatis oleh sistem, mohon tidak membalas pesan ke nomor ini
 $local_config = [];
 @include storage_path().'/app/local_config.php';
 
-return array_merge($config, $local_config);
+$merged = array_merge($config, $local_config);
+
+$potonganFile = storage_path('app/potongan_tabungan.json');
+if (is_file($potonganFile)) {
+    $potonganData = json_decode((string) file_get_contents($potonganFile), true);
+    if (is_array($potonganData) && isset($potonganData['tanggal'])) {
+        $merged['tabungan']['potongan']['tanggal'] = $potonganData['tanggal'];
+    }
+}
+
+return $merged;

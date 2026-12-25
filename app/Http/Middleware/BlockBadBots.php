@@ -43,18 +43,15 @@ class BlockBadBots
                 Log::channel('attacks')->warning('Bot Attack Detected', [
                     'ip'         => $ip,
                     'user_agent' => $ua,
-                    'url'        => $request->fullUrl(),
-                    'payload'    => $request->all(), // Mengambil semua data POST/JSON
-                    'headers'    => $request->headers->all(),
+                    'url'        => $request->url(),
                     'ban_status' => $banResult,
                 ]);
                 Telegram::send(
                     "⚠️ <b>SECURITY ALERT: BOT DETECTED</b> ⚠️\n\n"
                         . "<b>Time:</b> " . now()->format('Y-m-d H:i:s') . "\n"
-                        . "<b>IP Address:</b> ".$ip."\n"
-                        . "<b>Target:</b> ".$request->fullUrl()."\n"
-                        . "<b>User Agent:</b> ".$ua."\n\n"
-                        . "<b>Payload:</b> ".json_encode($request->all())."\n\n"
+                        . "<b>IP Address:</b> " . htmlspecialchars($ip, ENT_QUOTES, 'UTF-8') . "\n"
+                        . "<b>Target:</b> " . htmlspecialchars($request->url(), ENT_QUOTES, 'UTF-8') . "\n"
+                        . "<b>User Agent:</b> " . htmlspecialchars((string) $ua, ENT_QUOTES, 'UTF-8') . "\n\n"
                         . "🛡️ _Request has been replied with dummy JSON response._"
                         . "\n\n"
                         . "<b>Fail2ban Status:</b>\n"

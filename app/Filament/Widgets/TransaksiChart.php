@@ -40,7 +40,7 @@ class TransaksiChart extends ApexChartWidget
             !auth()->user()->isAdmin(),
             function ($w) {
                 $w
-                    ->whereRaw('SUBSTR(`kode`,4,1) = ' . auth()->user()->authable->lembaga_id);
+                    ->whereRaw('SUBSTR(`kode`,4,1) = ?', [(int) auth()->user()->authable?->lembaga_id]);
             }
         )
             ->whereBetween('created_at', [$start, $finish])

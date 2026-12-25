@@ -37,7 +37,11 @@ class TagihanPolicy
      */
     public function update(User $user, Tagihan $tagihan): bool
     {
-        return $user->isTataUsaha();
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isTataUsaha() && (int) $tagihan->siswa?->lembaga_id === (int) $user->authable?->lembaga_id;
     }
 
     /**
@@ -45,7 +49,11 @@ class TagihanPolicy
      */
     public function delete(User $user, Tagihan $tagihan): bool
     {
-        return $user->isTataUsaha();
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isTataUsaha() && (int) $tagihan->siswa?->lembaga_id === (int) $user->authable?->lembaga_id;
     }
 
     /**

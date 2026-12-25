@@ -28,6 +28,11 @@ class TabelTagihanSiswa extends Component implements HasTable, HasForms
 
     public function mount($tagihan, $siswa): void
     {
+        $user = auth()->user();
+        abort_unless(
+            $user && $user->isPetugas() && ($user->isAdmin() || (int) $siswa->lembaga_id === (int) $user->authable?->lembaga_id),
+            403
+        );
         $this->siswa = $siswa;
         $this->tagihan = $tagihan;
     }
@@ -76,7 +81,13 @@ class TabelTagihanSiswa extends Component implements HasTable, HasForms
                     ->requiresConfirmation()
                     ->color('warning')
                     ->size('xs')
+                    ->visible(fn (): bool => auth()->user()?->isTataUsaha() ?? false)
                     ->action(function (Collection $records) {
+                        $user = auth()->user();
+                        abort_unless(
+                            $user && ($user->isAdmin() || ($user->isTataUsaha() && (int) $this->siswa->lembaga_id === (int) $user->authable?->lembaga_id)),
+                            403
+                        );
                         $total_tagihan = 0;
                         $tagihan = [];
                         $rincian = '' . PHP_EOL;
@@ -147,6 +158,7 @@ class TabelTagihanSiswa extends Component implements HasTable, HasForms
                     ->button()
                     ->size('xs')
                     ->color('warning')
+                    ->visible(fn (): bool => auth()->user()?->isTataUsaha() ?? false)
                     ->requiresConfirmation()
                     // ->form([
                     //     \Filament\Forms\Components\Radio::make('pembayaran')
@@ -166,6 +178,11 @@ class TabelTagihanSiswa extends Component implements HasTable, HasForms
                     //         ->required(),
                     // ])
                     ->action(function (Tagihan $record, array $data) {
+                        $user = auth()->user();
+                        abort_unless(
+                            $user && ($user->isAdmin() || ($user->isTataUsaha() && (int) $record->siswa->lembaga_id === (int) $user->authable?->lembaga_id)),
+                            403
+                        );
                         $jumlah = $record->jumlah;
                         //tabungan
                         // if ($data['pembayaran'] != 'tun') {

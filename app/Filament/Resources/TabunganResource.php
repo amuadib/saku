@@ -43,6 +43,14 @@ class TabunganResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query) {
+                if (!auth()->user()->isAdmin()) {
+                    return $query
+                        ->join('siswa', 'siswa.id', '=', 'siswa_id')
+                        ->where('siswa.lembaga_id', auth()->user()->authable->lembaga_id)
+                        ->select('tabungan.*');
+                }
+            })
             ->columns([
                 TextColumn::make('siswa.nama')
                     ->sortable()

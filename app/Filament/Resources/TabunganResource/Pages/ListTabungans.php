@@ -17,10 +17,11 @@ class ListTabungans extends ListRecords
         return [
             Actions\Action::make('potongan')
                 ->label('Admin Tabungan')
-                // ->visible(fn(): bool => date('Y', strtotime(config('custom.tabungan.potongan.tanggal'))) !== date('Y'))
+                ->visible(fn(): bool => auth()->user()->isAdmin())
                 ->color('danger')
                 ->icon('heroicon-o-calculator')
                 ->action(function () {
+                    abort_unless(auth()->user()->isAdmin(), 403);
                     $tanggal = strtotime(config('custom.tabungan.potongan.tanggal'));
                     if (date('Y', $tanggal) >= date('Y')) {
                         Notification::make()
